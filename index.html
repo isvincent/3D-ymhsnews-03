@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="桃園市立楊梅高級中等學校歷年新聞剪輯 3D 數位典藏館暨演播中心，結合 Three.js、GSAP 與 Tone.js 打造擬真演播廳、歷年與未來十年預留抽屜櫃、3D 報紙展開及 PDF 原件檢閱。" />
+  <meta name="theme-color" content="#0b1324" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="梅高3D新聞館" />
+
+  <title>桃園市立楊梅高級中等學校｜歷年新聞剪輯 3D 數位典藏館暨演播中心</title>
+
+  <!-- 圖示與 PWA Manifest 設定（使用相對路徑完美支援 GitHub Pages） -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="icon" href="./校徽.jpg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <link rel="stylesheet" href="./css/style.css" />
+
+  <!-- Three.js 官方 ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <!-- GSAP 流暢運鏡與抽屜紙張動畫、Tone.js 程序化音效合成 -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tone@15.0.4/build/Tone.js"></script>
+
+  <!-- 載入雲端硬碟同步之楊梅高中新聞剪輯資料庫（含未來10年預留抽屜） -->
+  <script src="./data/archive-data.js"></script>
+</head>
+<body>
+  <!-- 3D WebGL 演播廳與典藏館畫布 -->
+  <div id="canvas-container" aria-label="楊梅高中 3D 新聞典藏館互動場景"></div>
+
+  <!-- 頂部新聞典藏館導航列（RWD 自適應） -->
+  <header id="top-hud" class="top-hud">
+    <div class="brand-row">
+      <div class="brand-block">
+        <img src="./校徽.jpg" alt="楊梅高中校徽" class="brand-emblem" />
+        <div class="brand-titles">
+          <h1>楊梅高中歷年新聞剪輯 · 3D 數位典藏館</h1>
+          <div class="brand-sub">
+            <span id="network-dot" class="live-dot"></span>
+            <span id="offline-badge" class="offline-badge" hidden>離線快取模式</span>
+            <span id="archive-summary-text">載入歷年新聞典藏抽屜中...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 手機版右上快捷回到全景鈕 -->
+      <button id="btn-mobile-panorama" class="hud-btn primary-panorama show-mobile-only" title="回到全景視角">
+        🌐 全景
+      </button>
+    </div>
+
+    <div class="top-actions">
+      <div class="search-box">
+        <input
+          type="search"
+          id="search-input"
+          placeholder="🔍 搜尋新聞主題或日期..."
+          aria-label="搜尋新聞主題或日期"
+          autocomplete="off"
+        />
+        <button id="search-clear-btn" class="search-clear-btn" title="清除搜尋">✕</button>
+      </div>
+
+      <button id="btn-top-panorama" class="hud-btn primary-panorama hide-small-mobile" title="收合抽屜並回到全景視角">
+        🌐 回到全景
+      </button>
+
+      <button id="btn-sync-drive" class="hud-btn sync-btn" title="從雲端同步新增的年份與 PDF">
+        🔄 <span class="btn-label-collapsible">同步雲端硬碟</span>
+      </button>
+
+      <a
+        href="https://drive.google.com/drive/folders/13BCUSDr706Oahv922mA8EaUQfSoAPxsb"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="hud-btn hide-tablet"
+        title="開啟原始 Google 雲端硬碟新聞資料夾"
+      >
+        ☁️ 雲端原夾
+      </a>
+
+      <button id="btn-toggle-sound" class="hud-btn" title="切換 Tone.js 演播室與抽屜紙張音效">
+        <span id="sound-icon">🔊</span> <span id="sound-label" class="btn-label-collapsible">音效開啟</span>
+      </button>
+
+      <button id="btn-install-pwa" class="hud-btn install-pwa-btn" hidden title="將梅高 3D 新聞館安裝至桌面或手機主畫面">
+        📲 <span class="btn-label-collapsible">安裝 App</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 關鍵字搜尋下拉結果清單 -->
+  <div id="search-results-dropdown" class="search-results-dropdown"></div>
+
+  <!-- 左側可收合「年份抽屜櫃快速選擇器」 -->
+  <button id="btn-open-sidebar" class="sidebar-toggle-pill">
+    🗄️ 年份抽屜清單
+  </button>
+
+  <aside id="drawer-sidebar" class="drawer-sidebar" aria-label="年份抽屜櫃索引">
+    <div class="sidebar-header">
+      <h2>🗄️ 新聞典藏抽屜櫃索引</h2>
+      <button id="btn-close-sidebar" class="sidebar-close-btn" title="收合面板">✕</button>
+    </div>
+    <div class="sidebar-tabs">
+      <button id="tab-historic" class="sidebar-tab active">📜 歷年典藏</button>
+      <button id="tab-future" class="sidebar-tab future-tab">🚀 未來10年預留</button>
+    </div>
+    <div id="drawer-list" class="drawer-list"></div>
+  </aside>
+
+  <!-- 點選抽屜展開 3D 紙張時顯示的「多張紙批次切換控制條」 -->
+  <div id="paper-gallery-bar" class="paper-gallery-bar">
+    <button id="paper-prev-page" class="paper-nav-btn">◀ 上一批</button>
+    <span id="paper-bar-info" class="paper-bar-info">📂 抽屜已開啟</span>
+    <button id="paper-next-page" class="paper-nav-btn">下一批 ▶</button>
+    <button id="paper-close-drawer" class="paper-close-btn">✕ 推回抽屜</button>
+  </div>
+
+  <!-- 底部多視角巡禮與「回到全景」快捷控制塢 -->
+  <nav class="bottom-dock" aria-label="場景視角快速切換">
+    <button id="dock-panorama" class="dock-btn home-btn">🌐 回到全景</button>
+    <button id="dock-cabinet" class="dock-btn">🗄️ 典藏抽屜櫃</button>
+    <button id="dock-stage" class="dock-btn">🎙️ 主播演播台</button>
+    <button id="dock-press" class="dock-btn">🖨️ 印刷機與儀表板</button>
+    <button id="dock-outdoor" class="dock-btn">🛰️ 戶外SNG轉播車</button>
+  </nav>
+
+  <!-- 操控指引角標 -->
+  <div class="controls-guide-pill">
+    🖱️ 桌面：拖曳旋轉 · 滾輪縮放 ｜ 📱 手機：單指旋轉 · 雙指縮放 ｜ 👆 點選抽屜展開紙張 → 點選紙張檢視 PDF
+  </div>
+
+  <!-- 3D 物件滑鼠懸停提示標籤 -->
+  <div id="hover-tooltip" class="hover-tooltip"></div>
+
+  <!-- 右上狀態提示 Toast -->
+  <div id="toast-banner" class="toast-banner"></div>
+
+  <!-- 3D 人物與設備互動對話盒 -->
+  <section id="character-dialog" class="character-dialog" aria-live="polite">
+    <div class="dialog-head">
+      <div class="dialog-speaker">
+        <span id="dialog-badge" class="speaker-badge">主播台</span>
+        <span id="dialog-name" class="speaker-name">林梅芳 主播</span>
+      </div>
+      <button id="dialog-close-btn" class="dialog-close" title="關閉對話">✕</button>
+    </div>
+    <p id="dialog-body" class="dialog-body"></p>
+    <div id="dialog-actions" class="dialog-actions"></div>
+  </section>
+
+  <!-- 點選單張 3D 紙張後展開的 PDF 原件檢閱視窗 -->
+  <div id="pdf-modal-backdrop" class="pdf-modal-backdrop" role="dialog" aria-modal="true">
+    <div class="pdf-modal">
+      <div class="pdf-modal-header">
+        <div class="pdf-title-group">
+          <img src="./校徽.jpg" alt="梅高校徽" />
+          <div class="pdf-title-texts">
+            <div id="pdf-meta-line" class="pdf-meta-line">年度新聞剪輯</div>
+            <div id="pdf-main-title" class="pdf-main-title">新聞標題</div>
+          </div>
+        </div>
+        <div class="pdf-header-btns">
+          <button id="pdf-prev-btn" class="paper-nav-btn">◀ 上一張紙</button>
+          <button id="pdf-next-btn" class="paper-nav-btn">下一張紙 ▶</button>
+          <button id="pdf-close-btn" class="paper-close-btn">✕ 關閉</button>
+        </div>
+      </div>
+
+      <div class="pdf-viewer-stage">
+        <div class="pdf-loading-hint">
+          <span>📄 正在載入楊梅高中新聞剪輯 PDF 原件內容...</span>
+        </div>
+        <iframe
+          id="pdf-iframe"
+          title="楊梅高中新聞剪輯 PDF 預覽"
+          src="about:blank"
+          allow="autoplay"
+        ></iframe>
+      </div>
+
+      <div class="pdf-modal-footer">
+        <span id="pdf-filename-tag" class="pdf-filename-tag">原始檔名：日期_主題.pdf</span>
+        <div class="pdf-footer-controls">
+          <a
+            id="pdf-open-drive"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hud-btn"
+          >
+            🔗 開啟雲端原檔
+          </a>
+          <a
+            id="pdf-download-link"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hud-btn sync-btn"
+          >
+            ⬇ 下載 PDF
+          </a>
+          <button id="pdf-footer-close" class="hud-btn primary-panorama">
+            返回 3D 剪報紙張
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

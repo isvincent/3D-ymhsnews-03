@@ -1,0 +1,58 @@
+{
+  "id": "./index.html",
+  "name": "桃園市立楊梅高級中等學校｜歷年新聞剪輯 3D 數位典藏館",
+  "short_name": "梅高3D新聞館",
+  "description": "桃園市立楊梅高級中等學校歷年新聞剪輯 3D 互動演播廳與典藏抽屜櫃系統，支援歷年與未來十年預留抽屜、3D 報紙展開與 PDF 原件檢閱。",
+  "lang": "zh-Hant-TW",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#070d19",
+  "theme_color": "#0b1324",
+  "categories": ["education", "news", "books"],
+  "icons": [
+    {
+      "src": "./icons/favicon-32.png",
+      "sizes": "32x32",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/maskable-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "開啟典藏抽屜櫃",
+      "short_name": "典藏抽屜櫃",
+      "description": "直接進入楊梅高中歷年新聞典藏抽屜櫃視角",
+      "url": "./index.html?view=cabinet",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "開啟新聞主播演播台",
+      "short_name": "主播演播台",
+      "description": "進入 3D 新聞演播廳主播台視角",
+      "url": "./index.html?view=stage",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
